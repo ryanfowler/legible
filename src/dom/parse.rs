@@ -308,7 +308,7 @@ impl DomSink {
         let parent_depth = self.depths.borrow()[parent.index()];
         let child_is_element = dom.is_element(child);
         let child_depth = parent_depth + if child_is_element { 1 } else { 0 };
-        let mut pending = SmallVec::<[(NodeId, u32); 16]>::new();
+        let mut pending = SmallVec::<(NodeId, u32), 16>::new();
         pending.push((child, child_depth));
         while let Some((node, depth)) = pending.pop() {
             if dom.is_element(node)
@@ -335,7 +335,7 @@ impl DomSink {
         let dom = self.dom.borrow();
         let parent_depth = self.depths.borrow()[parent.index()];
         let child_depth = parent_depth + if dom.is_element(child) { 1 } else { 0 };
-        let mut pending = SmallVec::<[(NodeId, u32); 16]>::new();
+        let mut pending = SmallVec::<(NodeId, u32), 16>::new();
         pending.push((child, child_depth));
         let mut depths = self.depths.borrow_mut();
         while let Some((node, depth)) = pending.pop() {

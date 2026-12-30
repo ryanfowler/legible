@@ -25,7 +25,7 @@ pub(super) fn remove_artifacts_with_snapshot(
         let mut nearest_heading = vec![None; dom.len()];
         let mut affected_headings = vec![false; dom.len()];
         nearest_heading[root.index()] = heading_level(dom, root).map(|_| root);
-        let mut permalinks = SmallVec::<[NodeId; 8]>::new();
+        let mut permalinks = SmallVec::<NodeId, 8>::new();
         for &(node, _) in nodes {
             nearest_heading[node.index()] = if heading_level(dom, node).is_some() {
                 Some(node)

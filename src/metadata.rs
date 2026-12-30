@@ -1363,7 +1363,7 @@ fn select_unique_structured_item<'a>(
     document_title: &str,
     source_url: Option<&Url>,
 ) -> Option<&'a Value> {
-    let mut fingerprint_buckets: HashMap<u64, Option<SmallVec<[&Value; 1]>>> = HashMap::new();
+    let mut fingerprint_buckets: HashMap<u64, Option<SmallVec<&Value, 1>>> = HashMap::new();
     for item in items {
         let bucket = fingerprint_buckets
             .entry(structured_item_fingerprint(item))
@@ -1700,7 +1700,7 @@ enum PersonList<'a> {
     /// One person or organization.
     Single,
     /// An explicit list of full person names.
-    People(SmallVec<[&'a str; 4]>),
+    People(SmallVec<&'a str, 4>),
     /// Two parts joined by a comma, `and`, or `&`. This can also be one
     /// inverted name, such as `García Márquez, Gabriel José`, or one firm,
     /// such as `Davis Polk & Wardwell`.
@@ -1719,7 +1719,7 @@ enum PersonList<'a> {
 fn person_list(value: &str) -> PersonList<'_> {
     const MAX_PEOPLE: usize = 10;
     let value = value.trim();
-    let parts: SmallVec<[&str; 4]> = value
+    let parts: SmallVec<&str, 4> = value
         .split([',', ';'])
         .flat_map(|segment| segment.split(" and ").flat_map(|part| part.split(" & ")))
         .map(|part| {
@@ -1792,7 +1792,7 @@ fn split_declared_author_lists(candidates: &mut MetadataCandidates) {
             })
             .or_insert((author.order, None));
     }
-    let declared_parts: Vec<SmallVec<[&str; 4]>> = authors
+    let declared_parts: Vec<SmallVec<&str, 4>> = authors
         .iter()
         .map(|candidate| {
             if !matches!(
@@ -1916,7 +1916,7 @@ fn is_full_person_name(value: &str) -> bool {
         "university",
         "writer",
     ];
-    let words: SmallVec<[&str; 4]> = value.split_whitespace().collect();
+    let words: SmallVec<&str, 4> = value.split_whitespace().collect();
     if !(2..=4).contains(&words.len()) {
         return false;
     }
@@ -2768,7 +2768,7 @@ fn label_role_at_start(text: &str) -> Option<DateRole> {
 /// `edited by`, credits a person, so it is not a date label.
 fn label_role_at_end(text: &str) -> Option<DateRole> {
     let segment = label_segment(text);
-    let words: SmallVec<[&str; 8]> = segment
+    let words: SmallVec<&str, 8> = segment
         .split(|character: char| !character.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .collect();
@@ -4646,7 +4646,7 @@ struct AgreementCounts {
     /// Candidates that are not derived from a heading.
     independent: u32,
     /// Independent candidates by source and evidence.
-    by_origin: SmallVec<[(MetadataSource, CandidateEvidence, u32); 4]>,
+    by_origin: SmallVec<(MetadataSource, CandidateEvidence, u32), 4>,
     /// Independent candidates by evidence.
     by_evidence: [u32; 2],
 }
@@ -4876,8 +4876,8 @@ pub(crate) fn get_page_title(dom: &Dom) -> String {
 pub(crate) fn text_similarity(first: &str, second: &str) -> f64 {
     let first = first.to_lowercase();
     let second = second.to_lowercase();
-    let set: SmallVec<[&str; 16]> = split_word_tokens(&first).collect();
-    let tokens: SmallVec<[&str; 16]> = split_word_tokens(&second).collect();
+    let set: SmallVec<&str, 16> = split_word_tokens(&first).collect();
+    let tokens: SmallVec<&str, 16> = split_word_tokens(&second).collect();
     if set.is_empty() || tokens.is_empty() {
         return 0.0;
     }
@@ -4886,7 +4886,7 @@ pub(crate) fn text_similarity(first: &str, second: &str) -> f64 {
         .map(|value| value.chars().count())
         .sum::<usize>()
         + tokens.len().saturating_sub(1);
-    let unique_tokens: SmallVec<[&&str; 16]> = tokens
+    let unique_tokens: SmallVec<&&str, 16> = tokens
         .iter()
         .filter(|value| !set.contains(*value))
         .collect();

@@ -156,7 +156,7 @@ fn selection_has_single_table_cell(dom: &Dom, nodes: &[NodeId]) -> bool {
 #[derive(Default)]
 struct TitleHeadingPlan {
     preferred: Option<NodeId>,
-    brand_headings: SmallVec<[NodeId; 2]>,
+    brand_headings: SmallVec<NodeId, 2>,
 }
 
 struct PlanContext<'a> {
@@ -179,7 +179,7 @@ fn remove_title_brand_headings(dom: &mut Dom, root: NodeId, plan: &TitleHeadingP
     if preferred != root && !dom.ancestors(preferred).any(|ancestor| ancestor == root) {
         return;
     }
-    let headings: SmallVec<[NodeId; 2]> = dom
+    let headings: SmallVec<NodeId, 2> = dom
         .element_descendants_snapshot_with_depth(root)
         .into_iter()
         .map(|(node, _)| node)
@@ -216,7 +216,7 @@ fn exact_is_whitespace(dom: &Dom, node: NodeId) -> bool {
 /// This keeps the exact-root path's source semantics without invoking the
 /// generic readability preparation pass.
 fn wrap_exact_phrasing_content_in_p(dom: &mut Dom, root: NodeId) {
-    let children: SmallVec<[NodeId; 8]> = dom.children(root).collect();
+    let children: SmallVec<NodeId, 8> = dom.children(root).collect();
     if children.is_empty()
         || !children
             .iter()
@@ -384,7 +384,7 @@ struct AttemptPlan {
 /// acceptance policy is intentionally not part of this value.
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct PhysicalPlan {
-    source_roots: SmallVec<[NodeId; 16]>,
+    source_roots: SmallVec<NodeId, 16>,
     selection_node: NodeId,
     top_id: NodeId,
     synthetic: bool,
@@ -566,9 +566,9 @@ struct ExtractedContent {
 #[derive(Clone)]
 struct CandidateDiscovery {
     candidates: CandidateSet,
-    to_score: SmallVec<[NodeId; 256]>,
-    divs_to_prepare: SmallVec<[NodeId; 128]>,
-    remove_after_scoring: SmallVec<[NodeId; 64]>,
+    to_score: SmallVec<NodeId, 256>,
+    divs_to_prepare: SmallVec<NodeId, 128>,
+    remove_after_scoring: SmallVec<NodeId, 64>,
     byline: Option<String>,
     has_links: bool,
 }
@@ -576,7 +576,7 @@ struct CandidateDiscovery {
 struct ScoredVariant {
     scores: ScoreStore,
     candidates: CandidateSet,
-    ranked: SmallVec<[RankedCandidate; 64]>,
+    ranked: SmallVec<RankedCandidate, 64>,
 }
 
 struct ScoringAnalysis {
@@ -1605,7 +1605,7 @@ impl<'a> ContentExtractor<'a> {
                     )
                     .map_err(|_| Error::NoContent)?
             };
-            let copied_siblings: SmallVec<[NodeId; 16]> =
+            let copied_siblings: SmallVec<NodeId, 16> =
                 fragment.children(fragment.root()).collect();
             let copied_top = if synthetic {
                 copied_siblings[0]
@@ -1637,7 +1637,7 @@ impl<'a> ContentExtractor<'a> {
                     .dom
                     .create_html_element(Tag::Div)
                     .map_err(|_| Error::NoContent)?;
-                let children: SmallVec<[NodeId; 16]> = runner.dom.children(copied_top).collect();
+                let children: SmallVec<NodeId, 16> = runner.dom.children(copied_top).collect();
                 for child in children {
                     runner.dom.append_child(container, child)
                 }
@@ -1734,7 +1734,7 @@ impl<'a> ContentExtractor<'a> {
                     .map_err(|_| Error::NoContent)?;
                 runner.dom.set_attr(w, AttrName::Id, "legible-content");
                 runner.dom.set_attr(w, AttrName::Class, "page");
-                let children: SmallVec<[NodeId; 16]> = runner.dom.children(content_id).collect();
+                let children: SmallVec<NodeId, 16> = runner.dom.children(content_id).collect();
                 for x in children {
                     runner.dom.append_child(w, x)
                 }
@@ -1817,10 +1817,9 @@ impl<'a> ContentExtractor<'a> {
                         document_nodes: document.len(),
                         estimated_document_bytes: document.retained_bytes_estimate(),
                     });
-            let result_metrics = result_document.as_ref().map_or_else(
-                || cleaned_analysis.metrics,
-                ContentMetrics::measure_document,
-            );
+            let result_metrics = result_document
+                .as_ref()
+                .map_or(cleaned_analysis.metrics, ContentMetrics::measure_document);
             let result_semantic_counts = result_document.as_ref().and_then(|document| {
                 candidate_semantic_metrics
                     .as_ref()
@@ -2190,7 +2189,7 @@ impl<'a> ContentExtractor<'a> {
         } else {
             if selection.reason == RootSelectionReason::Ranked {
                 let top_score = ranked[0].score;
-                let alternatives: SmallVec<[SmallVec<[NodeId; 16]>; 3]> = ranked
+                let alternatives: SmallVec<SmallVec<NodeId, 16>, 3> = ranked
                     .iter()
                     .skip(1)
                     .filter(|candidate| candidate.score / top_score >= 0.75)
@@ -2312,7 +2311,7 @@ impl<'a> ContentExtractor<'a> {
             )
             .find_map(|node| working_dom.attr(node, AttrName::Dir))
             .map(str::to_owned);
-        let mut source_siblings: SmallVec<[NodeId; 16]> = if !synthetic {
+        let mut source_siblings: SmallVec<NodeId, 16> = if !synthetic {
             if selection.reason == RootSelectionReason::Ranked {
                 Self::gather_siblings(
                     working_dom,
@@ -2324,12 +2323,12 @@ impl<'a> ContentExtractor<'a> {
                 .into_iter()
                 .collect()
             } else {
-                SmallVec::from_slice(&[top_id])
+                SmallVec::from(&[top_id])
             }
         } else if !selection.branches.is_empty() {
             selection.branches.iter().copied().collect()
         } else {
-            SmallVec::from_slice(&[body])
+            SmallVec::from(&[body])
         };
         source_siblings.retain(|node| {
             !analysis
@@ -2503,7 +2502,7 @@ impl<'a> ContentExtractor<'a> {
         if discovery.has_links {
             shared_facts.enable_link_lengths();
         }
-        let mut to_score = SmallVec::<[NodeId; 256]>::new();
+        let mut to_score = SmallVec::<NodeId, 256>::new();
         for &node in &discovery.to_score {
             if scores.mark_seen(node) {
                 to_score.push(node);
@@ -2676,7 +2675,7 @@ impl<'a> ContentExtractor<'a> {
             let container = fragment
                 .create_html_element(Tag::Div)
                 .map_err(|_| Error::NoContent)?;
-            let children: SmallVec<[NodeId; 16]> = fragment.children(copied_root).collect();
+            let children: SmallVec<NodeId, 16> = fragment.children(copied_root).collect();
             for child in children {
                 fragment.append_child(container, child);
             }
@@ -2748,7 +2747,7 @@ impl<'a> ContentExtractor<'a> {
                 .dom
                 .set_attr(wrapper, AttrName::Id, "legible-content");
             runner.dom.set_attr(wrapper, AttrName::Class, "page");
-            let children: SmallVec<[NodeId; 16]> = runner.dom.children(content_id).collect();
+            let children: SmallVec<NodeId, 16> = runner.dom.children(content_id).collect();
             for child in children {
                 runner.dom.append_child(wrapper, child);
             }
@@ -2829,10 +2828,9 @@ impl<'a> ContentExtractor<'a> {
                 document_nodes: document.len(),
                 estimated_document_bytes: document.retained_bytes_estimate(),
             });
-        let result_metrics = result_document.as_ref().map_or_else(
-            || cleaned_analysis.metrics,
-            ContentMetrics::measure_document,
-        );
+        let result_metrics = result_document
+            .as_ref()
+            .map_or(cleaned_analysis.metrics, ContentMetrics::measure_document);
         let result_semantic_counts = result_document.as_ref().and_then(|document| {
             candidate_semantic_metrics
                 .as_ref()
@@ -3272,7 +3270,7 @@ impl<'a> ContentExtractor<'a> {
                     .is_some_and(|roles| has_any_token(roles, &["main", "article"]))
         });
         let mut in_primary_region = vec![false; dom.len()];
-        let mut remove = SmallVec::<[NodeId; 16]>::new();
+        let mut remove = SmallVec::<NodeId, 16>::new();
         for (node, _) in elements {
             let parent_is_primary = dom
                 .parent(node)
@@ -3560,9 +3558,9 @@ impl<'a> ContentExtractor<'a> {
         let candidates = base_candidates.clone();
         let relaxed_hidden = (visibility == VisibilityVariant::Relaxed)
             .then(|| self.relaxed_hidden_roots(prepared_source));
-        let mut to_score = SmallVec::<[NodeId; 256]>::new();
-        let mut divs_to_prepare = SmallVec::<[NodeId; 128]>::new();
-        let mut remove_after_scoring = SmallVec::<[NodeId; 64]>::new();
+        let mut to_score = SmallVec::<NodeId, 256>::new();
+        let mut divs_to_prepare = SmallVec::<NodeId, 128>::new();
+        let mut remove_after_scoring = SmallVec::<NodeId, 64>::new();
         let mut has_links = false;
         let heading_limit = heading_text_limit(&self.page_title, &self.structured_title);
         let mut excluded_depth = None;
@@ -3670,9 +3668,9 @@ impl<'a> ContentExtractor<'a> {
         &mut self,
         dom: &Dom,
         candidates: &mut CandidateSet,
-        readability_scores: SmallVec<[ReadabilityScore; 64]>,
+        readability_scores: SmallVec<ReadabilityScore, 64>,
         excluded: &[bool],
-    ) -> SmallVec<[RankedCandidate; 64]> {
+    ) -> SmallVec<RankedCandidate, 64> {
         let snapshot = dom.element_descendants_snapshot_with_depth(dom.root());
         let body = dom.body().unwrap_or(dom.root());
         let mut node_data = NodeStateStore::new();
@@ -3702,13 +3700,13 @@ impl<'a> ContentExtractor<'a> {
         body: NodeId,
         snapshot: &[(NodeId, u32)],
         candidates: &mut CandidateSet,
-        readability_scores: SmallVec<[ReadabilityScore; 64]>,
+        readability_scores: SmallVec<ReadabilityScore, 64>,
         excluded: &[bool],
         facts: &mut NodeStateStore,
         weight_classes: bool,
         top_candidates: usize,
         shared_feature_index: Option<&CandidateFeatureIndex>,
-    ) -> (SmallVec<[RankedCandidate; 64]>, CandidateFeatureIndex) {
+    ) -> (SmallVec<RankedCandidate, 64>, CandidateFeatureIndex) {
         let mut scores = ScoreStore::new();
         Self::rank_candidates_with_snapshot_and_scores(
             dom,
@@ -3735,14 +3733,14 @@ impl<'a> ContentExtractor<'a> {
         body: NodeId,
         snapshot: &[(NodeId, u32)],
         candidates: &mut CandidateSet,
-        readability_scores: SmallVec<[ReadabilityScore; 64]>,
+        readability_scores: SmallVec<ReadabilityScore, 64>,
         excluded: &[bool],
         facts: &mut NodeStateStore,
         scores: &mut ScoreStore,
         weight_classes: bool,
         top_candidates: usize,
         shared_feature_index: Option<&CandidateFeatureIndex>,
-    ) -> (SmallVec<[RankedCandidate; 64]>, CandidateFeatureIndex) {
+    ) -> (SmallVec<RankedCandidate, 64>, CandidateFeatureIndex) {
         for readability in readability_scores {
             candidates.add_readability(readability.node, readability.score);
         }
@@ -3781,7 +3779,7 @@ impl<'a> ContentExtractor<'a> {
                 && candidate.features.word_count >= 20
         });
         let context = candidates.ranking_context(dom, facts, snapshot);
-        let mut scored: SmallVec<[RankedCandidate; 64]> = candidates
+        let mut scored: SmallVec<RankedCandidate, 64> = candidates
             .iter()
             .enumerate()
             .filter_map(|(candidate_index, candidate)| {
@@ -3929,7 +3927,7 @@ impl<'a> ContentExtractor<'a> {
         top: NodeId,
         facts: &mut NodeStateStore,
         scores: &mut ScoreStore,
-    ) -> SmallVec<[NodeId; 8]> {
+    ) -> SmallVec<NodeId, 8> {
         let Some(parent) = scoring_view.effective_parent(dom, top) else {
             let mut out = SmallVec::new();
             out.push(top);
@@ -3937,7 +3935,7 @@ impl<'a> ContentExtractor<'a> {
         };
         let threshold = 10f64.max(scores.get(top) * 0.2);
         let class = dom.attr(top, AttrName::Class);
-        let mut out = SmallVec::<[NodeId; 8]>::new();
+        let mut out = SmallVec::<NodeId, 8>::new();
         for x in scoring_view.effective_element_children(dom, parent) {
             let mut yes = x == top;
             if !yes {
@@ -3985,7 +3983,7 @@ impl<'a> ContentExtractor<'a> {
     }
     fn create_container(dom: &mut Dom, _top: NodeId, siblings: &[NodeId]) -> Option<NodeId> {
         let first = *siblings.first()?;
-        let tags: SmallVec<[Tag; 8]> = siblings.iter().filter_map(|&node| dom.tag(node)).collect();
+        let tags: SmallVec<Tag, 8> = siblings.iter().filter_map(|&node| dom.tag(node)).collect();
         let (common_table_wrapper, wrapper_count) = table_wrapper_plan(&tags, siblings.len());
         let has_table_boundary = common_table_wrapper.is_some()
             || tags
@@ -4280,8 +4278,8 @@ impl<'a> ContentExtractor<'a> {
 
         // Single traversal collects both paragraphs and line breaks,
         // replacing two separate filters over `descendants`.
-        let mut paragraphs = SmallVec::<[NodeId; 64]>::new();
-        let mut breaks = SmallVec::<[NodeId; 32]>::new();
+        let mut paragraphs = SmallVec::<NodeId, 64>::new();
+        let mut breaks = SmallVec::<NodeId, 32>::new();
         for id in dom.descendants(root) {
             match dom.tag(id) {
                 Some(Tag::P) => paragraphs.push(id),
@@ -4519,7 +4517,7 @@ fn has_compact_code_lead(dom: &Dom, ancestor: NodeId, selected: NodeId) -> bool 
     }
 
     let mut previous = dom.prev_sibling(branch);
-    let mut substantive = SmallVec::<[NodeId; 2]>::new();
+    let mut substantive = SmallVec::<NodeId, 2>::new();
     while let Some(node) = previous {
         if dom.is_element(node) {
             substantive.push(node);
@@ -4640,7 +4638,7 @@ fn title_heading_plan(
     let has_link = elements
         .iter()
         .any(|(node, _)| dom.tag(node) == Some(Tag::A));
-    let brand_headings: SmallVec<[NodeId; 2]> = if has_link {
+    let brand_headings: SmallVec<NodeId, 2> = if has_link {
         // Resolve linked descendants and ancestors in two linear passes for a
         // deep tree. A descendant scan per heading becomes quadratic after
         // HTML repair nests many unclosed headings. Keep direct scans for
@@ -5077,7 +5075,7 @@ mod tests {
     #[test]
     fn physical_plans_include_cleanup_visibility_and_boundaries() {
         let base = PhysicalPlan {
-            source_roots: SmallVec::from_slice(&[NodeId(1), NodeId(2)]),
+            source_roots: SmallVec::from(&[NodeId(1), NodeId(2)]),
             selection_node: NodeId(1),
             top_id: NodeId(1),
             synthetic: false,
@@ -5333,7 +5331,7 @@ mod tests {
             "<body><table><tr><td>First value</td><td>Second value</td></tr></table><p>Context</p></body>",
         )
         .unwrap();
-        let cells: SmallVec<[NodeId; 8]> = dom
+        let cells: SmallVec<NodeId, 8> = dom
             .descendants(dom.root())
             .filter(|&node| dom.tag(node) == Some(Tag::Td))
             .collect();

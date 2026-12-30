@@ -736,7 +736,7 @@ pub(crate) struct RootSelection {
     pub(crate) node: NodeId,
     pub(crate) reason: RootSelectionReason,
     /// Direct branches to copy when the common parent also contains clutter.
-    pub(crate) branches: SmallVec<[NodeId; 4]>,
+    pub(crate) branches: SmallVec<NodeId, 4>,
 }
 
 /// Selects the content boundary after feature ranking.
@@ -1151,7 +1151,7 @@ fn shared_generic_parent(
     selected: NodeId,
     body: NodeId,
     top_score: f64,
-) -> Option<(NodeId, SmallVec<[NodeId; 4]>)> {
+) -> Option<(NodeId, SmallVec<NodeId, 4>)> {
     let anchor = ranked.iter().find(|candidate| {
         competitive_score(candidate.score, top_score)
             && candidates.get(candidate.node).is_some_and(|candidate| {
@@ -1217,7 +1217,7 @@ fn shared_generic_parent(
 }
 
 #[derive(Default)]
-struct SmallBranchSet(SmallVec<[NodeId; 4]>);
+struct SmallBranchSet(SmallVec<NodeId, 4>);
 
 impl SmallBranchSet {
     fn insert(&mut self, node: NodeId) {
@@ -1376,7 +1376,7 @@ fn complete_semantic_boundary(
     let body_text_chars = candidates
         .get(body)
         .map_or(0, |candidate| candidate.features.text_chars);
-    let roots: SmallVec<[NodeId; 8]> = dom
+    let roots: SmallVec<NodeId, 8> = dom
         .ancestors(selected)
         .take(8)
         .filter(|&root| candidates.is_authoritative_semantic(dom, root))
@@ -1391,7 +1391,7 @@ fn complete_semantic_boundary(
         return None;
     }
 
-    let independent_article_counts: SmallVec<[usize; 8]> = roots
+    let independent_article_counts: SmallVec<usize, 8> = roots
         .iter()
         .map(|&root| {
             if is_main_semantic_root(dom, root) {
@@ -2063,7 +2063,7 @@ pub(crate) fn locate_structured_content<'a>(
     let hints = StructuredHints::new(texts)?;
 
     let scan_context = PhraseScanContext::new(dom, source);
-    let mut possible = SmallVec::<[NodeId; 32]>::new();
+    let mut possible = SmallVec::<NodeId, 32>::new();
     for tokens in &hints.tokens {
         let phrase_len = tokens.len().min(6);
         if phrase_len < 5 {
@@ -2138,7 +2138,7 @@ fn visible_phrase_matches(
     source: &SourceAnalysis,
     context: &PhraseScanContext,
     phrase: &[String],
-) -> SmallVec<[NodeId; 4]> {
+) -> SmallVec<NodeId, 4> {
     const MAX_MATCHES: usize = 32;
     let mut roots = SmallVec::new();
     let mut matched = 0;
@@ -2948,7 +2948,7 @@ mod tests {
     ) -> String {
         let dom = Dom::parse_document(html).unwrap();
         let mut candidates = CandidateSet::discover_semantic(&dom);
-        let mut ranked = SmallVec::<[RankedCandidate; 8]>::new();
+        let mut ranked = SmallVec::<RankedCandidate, 8>::new();
         for (order, &(id, score)) in ranking.iter().enumerate() {
             let node = dom
                 .descendants(dom.root())

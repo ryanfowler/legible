@@ -29,7 +29,7 @@ pub(super) fn normalize(dom: &mut Dom, root: NodeId) {
 
 fn remove_implementation_nodes(dom: &mut Dom, root: NodeId) -> bool {
     let mut has_svg = false;
-    let mut nodes = SmallVec::<[NodeId; 32]>::new();
+    let mut nodes = SmallVec::<NodeId, 32>::new();
     for (node, _) in dom.element_descendants_snapshot_with_depth(root) {
         let Some(local) = svg_local_name(dom, node) else {
             continue;
@@ -115,7 +115,7 @@ fn replace_svg(
     dom.replace_with(svg, container);
 }
 
-fn outermost_svg_roots(dom: &Dom, root: NodeId) -> SmallVec<[NodeId; 16]> {
+fn outermost_svg_roots(dom: &Dom, root: NodeId) -> SmallVec<NodeId, 16> {
     let mut roots = SmallVec::new();
     let mut inside_svg = vec![false; dom.len()];
     if is_svg_element(dom, root, "svg") {
@@ -200,7 +200,7 @@ fn has_chart_evidence(dom: &Dom, svg: NodeId, hidden: &[bool]) -> bool {
 struct ChartRow {
     label: String,
     value: String,
-    source_texts: SmallVec<[NodeId; 2]>,
+    source_texts: SmallVec<NodeId, 2>,
 }
 
 struct ChartContent {
@@ -226,7 +226,7 @@ fn chart_content(
         .chain(dom.descendants(svg))
         .filter(|&node| dom.is_element(node) && !hidden[node.index()])
     {
-        let text_nodes: SmallVec<[NodeId; 4]> = dom
+        let text_nodes: SmallVec<NodeId, 4> = dom
             .element_children(node)
             .filter(|&node| is_svg_element(dom, node, "text"))
             .filter(|&node| !hidden[node.index()])
@@ -244,7 +244,7 @@ fn chart_content(
                 push_chart_row(&mut content.rows, &mut seen_rows, &label, &value, sources);
             }
         } else if text_nodes.len() == 2 {
-            let values: SmallVec<[String; 2]> = text_nodes
+            let values: SmallVec<String, 2> = text_nodes
                 .iter()
                 .filter_map(|&text| normalized_text(dom, text))
                 .collect();
@@ -279,7 +279,7 @@ fn chart_content(
             );
         }
         if let Some(references) = dom.attr_by_local_name(node, "aria-labelledby") {
-            let resolved: SmallVec<[(NodeId, &str); 4]> = references
+            let resolved: SmallVec<(NodeId, &str), 4> = references
                 .split_ascii_whitespace()
                 .take(MAX_ACCESSIBLE_REFERENCES_PER_NODE)
                 .filter_map(|reference| {
@@ -305,7 +305,7 @@ fn chart_content(
                 let joined = resolved
                     .iter()
                     .map(|(_, value)| *value)
-                    .collect::<SmallVec<[&str; 4]>>()
+                    .collect::<SmallVec<&str, 4>>()
                     .join(" ");
                 preserve_accessible_label(
                     &mut content,
@@ -386,7 +386,7 @@ fn hidden_nodes(dom: &Dom, root: NodeId) -> Vec<bool> {
 /// legend year, or a step number, not a value. Both texts of a pair must have
 /// a numeric `x` or `y` coordinate, and the pair must share one of them, so it
 /// sits in one row or one column. If one pair fails, no row is read.
-fn paired_text_rows(dom: &Dom, texts: &[NodeId]) -> Vec<(String, String, SmallVec<[NodeId; 2]>)> {
+fn paired_text_rows(dom: &Dom, texts: &[NodeId]) -> Vec<(String, String, SmallVec<NodeId, 2>)> {
     let mut rows = Vec::with_capacity(texts.len() / 2);
     for pair in texts.as_chunks::<2>().0 {
         let (Some(label), Some(value)) =
@@ -447,7 +447,7 @@ fn push_chart_row(
     seen: &mut HashSet<(String, String)>,
     label: &str,
     value: &str,
-    source_texts: SmallVec<[NodeId; 2]>,
+    source_texts: SmallVec<NodeId, 2>,
 ) {
     let key = (label.to_owned(), value.to_owned());
     if seen.insert(key.clone()) {
@@ -464,7 +464,7 @@ fn preserve_accessible_label(
     seen_rows: &mut HashSet<(String, String)>,
     seen_labels: &mut HashSet<String>,
     label: &str,
-    source_texts: SmallVec<[NodeId; 2]>,
+    source_texts: SmallVec<NodeId, 2>,
 ) {
     let label = label.trim();
     if label.is_empty() {

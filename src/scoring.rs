@@ -33,18 +33,18 @@ enum DivProjection {
 /// sparse instead. The source topology and attributes stay shared by normal
 /// and relaxed scoring.
 pub(crate) struct ScoringView {
-    tag_overrides: SmallVec<[(NodeId, Tag); 64]>,
-    prepared_seeds: SmallVec<[PreparedScoreSeed; 256]>,
-    wrapper_replacements: SmallVec<[(NodeId, NodeId); 32]>,
-    parent_overrides: SmallVec<[(NodeId, NodeId); 32]>,
-    text_overrides: SmallVec<[(NodeId, NodeStats); 32]>,
+    tag_overrides: SmallVec<(NodeId, Tag), 64>,
+    prepared_seeds: SmallVec<PreparedScoreSeed, 256>,
+    wrapper_replacements: SmallVec<(NodeId, NodeId), 32>,
+    parent_overrides: SmallVec<(NodeId, NodeId), 32>,
+    text_overrides: SmallVec<(NodeId, NodeStats), 32>,
     /// Sparse facts for the DIVs that need projection. This replaces a
     /// descendant walk for every prepared DIV while keeping storage
     /// proportional to the requested scoring nodes.
-    div_descendant_facts: SmallVec<[(NodeId, bool); 128]>,
-    div_projections: SmallVec<[(NodeId, DivProjection); 128]>,
-    text_replacements: SmallVec<[(NodeId, String); 16]>,
-    attr_overrides: SmallVec<[(NodeId, AttrName, String); 16]>,
+    div_descendant_facts: SmallVec<(NodeId, bool), 128>,
+    div_projections: SmallVec<(NodeId, DivProjection), 128>,
+    text_replacements: SmallVec<(NodeId, String), 16>,
+    attr_overrides: SmallVec<(NodeId, AttrName, String), 16>,
 }
 
 impl ScoringView {
@@ -89,7 +89,7 @@ impl ScoringView {
         view.parent_overrides
             .sort_unstable_by_key(|(node, _)| *node);
         view.text_overrides.sort_by_key(|(node, _)| *node);
-        let mut compacted_text = SmallVec::<[(NodeId, NodeStats); 32]>::new();
+        let mut compacted_text = SmallVec::<(NodeId, NodeStats), 32>::new();
         for (node, stats) in view.text_overrides.drain(..) {
             if let Some((last_node, last_stats)) = compacted_text.last_mut()
                 && *last_node == node
@@ -141,14 +141,14 @@ impl ScoringView {
         &self,
         dom: &Dom,
         parent: NodeId,
-    ) -> SmallVec<[NodeId; 16]> {
+    ) -> SmallVec<NodeId, 16> {
         dom.element_children(parent)
             .map(|child| self.projected_node(child))
             .filter(|&child| !(self.ignores_wrapper(child) && self.projected_node(child) == child))
             .collect()
     }
 
-    pub(crate) fn effective_ancestors(&self, dom: &Dom, node: NodeId) -> SmallVec<[NodeId; 16]> {
+    pub(crate) fn effective_ancestors(&self, dom: &Dom, node: NodeId) -> SmallVec<NodeId, 16> {
         let mut ancestors = SmallVec::new();
         let mut current = self.effective_parent(dom, node);
         while let Some(parent) = current {
@@ -195,7 +195,7 @@ impl ScoringView {
 
     fn sort_and_compact_tags(&mut self) {
         self.tag_overrides.sort_by_key(|(node, _)| *node);
-        let mut compacted = SmallVec::<[(NodeId, Tag); 64]>::new();
+        let mut compacted = SmallVec::<(NodeId, Tag), 64>::new();
         for (node, tag) in self.tag_overrides.drain(..) {
             if let Some((last_node, last_tag)) = compacted.last_mut()
                 && *last_node == node
@@ -234,7 +234,7 @@ impl ScoringView {
             if !has_token(roles, "list") {
                 continue;
             }
-            let items: SmallVec<[NodeId; 16]> = dom
+            let items: SmallVec<NodeId, 16> = dom
                 .element_children(node)
                 .filter(|&child| {
                     !excluded.get(child.index()).copied().unwrap_or(false)
@@ -285,11 +285,11 @@ impl ScoringView {
             {
                 continue;
             }
-            let children: SmallVec<[NodeId; 8]> = dom
+            let children: SmallVec<NodeId, 8> = dom
                 .children(div)
                 .filter(|child| !excluded.get(child.index()).copied().unwrap_or(false))
                 .collect();
-            let mut effective = SmallVec::<[PreparedScoreSeed; 8]>::new();
+            let mut effective = SmallVec::<PreparedScoreSeed, 8>::new();
             let mut index = 0;
             while index < children.len() {
                 if !is_phrasing_content(dom, children[index]) {
@@ -426,12 +426,12 @@ impl ScoringView {
         divs: &[NodeId],
         projected_tag_count: usize,
         excluded: &[bool],
-    ) -> SmallVec<[(NodeId, bool); 128]> {
+    ) -> SmallVec<(NodeId, bool), 128> {
         if divs.is_empty() {
             return SmallVec::new();
         }
 
-        let mut requested: SmallVec<[(usize, NodeId); 128]> = divs
+        let mut requested: SmallVec<(usize, NodeId), 128> = divs
             .iter()
             .filter_map(|&div| source.position(div).map(|position| (position, div)))
             .collect();
@@ -505,7 +505,7 @@ impl ScoringView {
 
         let capacity = 1 + self.projected_fragment_capacity(source, source_roots, excluded);
         let mut fragment = Dom::with_capacity(NodeData::Fragment, capacity);
-        let mut work = SmallVec::<[ProjectionWork; 32]>::new();
+        let mut work = SmallVec::<ProjectionWork, 32>::new();
         for &root in source_roots.iter().rev() {
             if excluded.get(root.index()).copied().unwrap_or(false) {
                 return Err(DomError("selected root is excluded".into()));
@@ -622,7 +622,7 @@ impl ScoringView {
                     source: source_id,
                     parent,
                 } => {
-                    let children: SmallVec<[NodeId; 16]> = source.children(source_id).collect();
+                    let children: SmallVec<NodeId, 16> = source.children(source_id).collect();
                     for child in children.into_iter().rev() {
                         work.push(ProjectionWork::Node {
                             source: child,
@@ -652,7 +652,7 @@ impl ScoringView {
         excluded: &[bool],
     ) -> usize {
         let mut capacity = 0;
-        let mut operations = SmallVec::<[ProjectionWork; 32]>::new();
+        let mut operations = SmallVec::<ProjectionWork, 32>::new();
         for &root in source_roots.iter().rev() {
             operations.push(ProjectionWork::Node {
                 source: root,
@@ -719,7 +719,7 @@ impl ScoringView {
                     }
                 }
                 ProjectionWork::Children { source: node, .. } => {
-                    let children: SmallVec<[NodeId; 16]> = source.children(node).collect();
+                    let children: SmallVec<NodeId, 16> = source.children(node).collect();
                     for child in children.into_iter().rev() {
                         operations.push(ProjectionWork::Node {
                             source: child,
@@ -752,7 +752,7 @@ enum ProjectionWork {
         parent: NodeId,
     },
     Phrasing {
-        sources: SmallVec<[NodeId; 16]>,
+        sources: SmallVec<NodeId, 16>,
         parent: NodeId,
     },
 }
@@ -778,8 +778,8 @@ fn phrasing_groups(
     dom: &Dom,
     parent: NodeId,
     excluded: &[bool],
-) -> SmallVec<[SmallVec<[NodeId; 8]>; 8]> {
-    let children: SmallVec<[NodeId; 16]> = dom
+) -> SmallVec<SmallVec<NodeId, 8>, 8> {
+    let children: SmallVec<NodeId, 16> = dom
         .children(parent)
         .filter(|child| !excluded.get(child.index()).copied().unwrap_or(false))
         .collect();
@@ -822,13 +822,13 @@ fn queue_projected_children(
     parent: NodeId,
     destination: NodeId,
     excluded: &[bool],
-    work: &mut SmallVec<[ProjectionWork; 32]>,
+    work: &mut SmallVec<ProjectionWork, 32>,
 ) {
-    let children: SmallVec<[NodeId; 16]> = source
+    let children: SmallVec<NodeId, 16> = source
         .children(parent)
         .filter(|child| !excluded.get(child.index()).copied().unwrap_or(false))
         .collect();
-    let mut planned = SmallVec::<[ProjectionWork; 16]>::new();
+    let mut planned = SmallVec::<ProjectionWork, 16>::new();
     let mut index = 0;
     while index < children.len() {
         if !is_phrasing_content(source, children[index]) {
@@ -1329,7 +1329,7 @@ pub(crate) fn stats_from_analysis_entries_pair(
         dom: &'a Dom,
         excluded: &'a [bool],
         excluded_depth: Option<u32>,
-        stack: SmallVec<[Frame; 32]>,
+        stack: SmallVec<Frame, 32>,
         result: NodeStats,
         link_length: f64,
         link_text_length: u32,
@@ -1510,7 +1510,7 @@ fn get_or_compute_stats_impl<const UNFILTERED: bool>(
 
     // Most small content elements are linear wrapper chains around one text
     // leaf, such as p > span > text. Avoid a stack frame for every wrapper.
-    let mut chain = SmallVec::<[NodeId; 8]>::new();
+    let mut chain = SmallVec::<NodeId, 8>::new();
     if let Some(text) = dom.text_node(id) {
         let stats = text_node_stats(source, store, id, text);
         if source_cache {
@@ -1606,7 +1606,7 @@ fn get_or_compute_stats_impl<const UNFILTERED: bool>(
     }
 
     let cache_links = store.link_lengths_enabled() && !source_cache;
-    let mut stack = SmallVec::<[StatsFrame; 16]>::new();
+    let mut stack = SmallVec::<StatsFrame, 16>::new();
     stack.push(StatsFrame::new(dom, source, store, id));
     while let Some(frame) = stack.last_mut() {
         if let Some(child) = frame.next_child {
@@ -2186,7 +2186,7 @@ pub(crate) fn prepare_readability_structure(
     dom: &mut Dom,
     divs: &[NodeId],
     candidates: &CandidateSet,
-) -> SmallVec<[NodeId; 256]> {
+) -> SmallVec<NodeId, 256> {
     // Most prepared divs create at most one scoring paragraph. The parsed DOM
     // often ends at its vector capacity, so reserve before the first wrapper.
     // Exact growth avoids doubling the entire scoring arena for this temporary
@@ -2236,8 +2236,8 @@ pub(crate) fn compute_readability_scores(
     excluded_mask: &[bool],
     store: &mut NodeStateStore,
     weight_classes: bool,
-) -> SmallVec<[ReadabilityScore; 64]> {
-    let mut discovered = SmallVec::<[NodeId; 256]>::new();
+) -> SmallVec<ReadabilityScore, 64> {
+    let mut discovered = SmallVec::<NodeId, 256>::new();
     for node in to_score {
         let Some(parent) = dom.parent(node).filter(|&parent| dom.is_element(parent)) else {
             continue;
@@ -2272,7 +2272,7 @@ pub(crate) fn compute_readability_scores(
     // Detach excluded nodes and invalidate cached stats for their ancestors.
     // Leaf-level paragraph text is unchanged, so their cached stats remain valid.
     // This avoids a full text re-scan in the second pass.
-    let mut ancestors_to_invalidate = SmallVec::<[NodeId; 64]>::new();
+    let mut ancestors_to_invalidate = SmallVec::<NodeId, 64>::new();
     for &node in excluded {
         if dom.parent(node).is_some() {
             // Collect ancestors before detaching
@@ -2314,8 +2314,8 @@ pub(crate) fn compute_readability_scores_in_view(
     facts: &mut NodeStateStore,
     scores: &mut ScoreStore,
     weight_classes: bool,
-) -> SmallVec<[ReadabilityScore; 64]> {
-    let mut discovered = SmallVec::<[NodeId; 256]>::new();
+) -> SmallVec<ReadabilityScore, 64> {
+    let mut discovered = SmallVec::<NodeId, 256>::new();
     if facts.source_stats_enabled() {
         view.seed_source_text_overrides(facts);
     } else {
@@ -2765,7 +2765,7 @@ pub fn is_phrasing_content(dom: &Dom, id: NodeId) -> bool {
 }
 #[cfg(test)]
 pub fn wrap_phrasing_content_in_p(dom: &mut Dom, div: NodeId) {
-    let children: SmallVec<[NodeId; 8]> = dom.children(div).collect();
+    let children: SmallVec<NodeId, 8> = dom.children(div).collect();
     let mut i = 0;
     while i < children.len() {
         if !is_phrasing_content(dom, children[i]) {

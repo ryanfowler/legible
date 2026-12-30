@@ -892,7 +892,7 @@ fn mark_definition_chrome(
         skipped[marker.index()] = true;
     }
 
-    let wrappers: SmallVec<[NodeId; 4]> = dom
+    let wrappers: SmallVec<NodeId, 4> = dom
         .descendants(definition_node)
         .filter(|&node| {
             has_any_class(
@@ -910,7 +910,7 @@ fn mark_definition_chrome(
         skipped[wrapper.index()] = true;
     }
 
-    let links: SmallVec<[NodeId; 4]> = dom
+    let links: SmallVec<NodeId, 4> = dom
         .descendants(definition_node)
         .filter(|&node| dom.tag(node) == Some(Tag::A))
         .collect();
@@ -979,7 +979,7 @@ const CONVENTIONAL_BACKLINK_TARGET_PREFIXES: [&str; 6] = [
     "ftnt_ref",
 ];
 
-fn conventional_backlink_targets(definition_key: &str) -> SmallVec<[String; 3]> {
+fn conventional_backlink_targets(definition_key: &str) -> SmallVec<String, 3> {
     let mut targets = SmallVec::new();
     // Most IDs are not footnote definitions. Reject them before allocating.
     if !starts_with_ignore_case_any(

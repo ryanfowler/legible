@@ -9,7 +9,7 @@ use smallvec::SmallVec;
 /// The semantic compiler reads these roles directly from selected content.
 pub(super) fn normalize_for_scoring(dom: &mut Dom, root: NodeId) {
     let nodes = dom.element_descendants_snapshot_with_depth(root);
-    let mut normalized_items = SmallVec::<[NodeId; 32]>::new();
+    let mut normalized_items = SmallVec::<NodeId, 32>::new();
 
     // Resolve list containers before items. This lets ordered-list detection
     // inspect the original explicit labels and keeps nested ARIA lists local.
@@ -17,7 +17,7 @@ pub(super) fn normalize_for_scoring(dom: &mut Dom, root: NodeId) {
         if dom.parent(node).is_none() || !has_role(dom, node, "list") {
             continue;
         }
-        let items: SmallVec<[NodeId; 16]> = dom
+        let items: SmallVec<NodeId, 16> = dom
             .element_children(node)
             .filter(|&child| has_role(dom, child, "listitem"))
             .collect();

@@ -48,7 +48,7 @@ impl ListAnalysis {
             if native.is_none() && !has_list_role {
                 continue;
             }
-            let role_items: SmallVec<[NodeId; 16]> = dom
+            let role_items: SmallVec<NodeId, 16> = dom
                 .element_children(node)
                 .filter(|&child| has_role(dom, child, "listitem"))
                 .collect();

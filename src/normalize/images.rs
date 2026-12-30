@@ -131,7 +131,7 @@ pub(super) fn remove_decorative_media_with_snapshot(
 
     // Controls often provide a lightbox around a real figure. Hard cleanup
     // removes controls, so move high-confidence media out of them first.
-    let controls: SmallVec<[NodeId; 8]> = nodes
+    let controls: SmallVec<NodeId, 8> = nodes
         .iter()
         .filter_map(|&(node, _)| (dom.tag(node) == Some(Tag::Button)).then_some(node))
         .collect();
@@ -145,7 +145,7 @@ pub(super) fn remove_decorative_media_with_snapshot(
         else {
             continue;
         };
-        let media_ancestors: SmallVec<[NodeId; 4]> = dom
+        let media_ancestors: SmallVec<NodeId, 4> = dom
             .ancestors(image)
             .take_while(|&ancestor| ancestor != control)
             .collect();
@@ -177,7 +177,7 @@ pub(super) fn remove_decorative_media_with_snapshot(
     // Decide every removal before the first detach. Figure-caption and
     // context evidence must describe the source fragment, not a figure that
     // earlier removals already changed.
-    let mut removals: SmallVec<[NodeId; 16]> = SmallVec::new();
+    let mut removals: SmallVec<NodeId, 16> = SmallVec::new();
     for &(node, _) in nodes.iter().rev() {
         if dom.parent(node).is_none() || !matches!(dom.tag(node), Some(Tag::Img | Tag::Svg)) {
             continue;
@@ -594,8 +594,8 @@ fn contains_role_token(value: &str, patterns: &[&str]) -> bool {
     // Split the value once for the common single-token case. The old pattern-
     // first loop rescanned the complete image context once per pattern, which
     // made role matching disproportionately expensive on image-heavy pages.
-    let mut single_tokens = SmallVec::<[&str; 24]>::new();
-    let mut compound_tokens = SmallVec::<[&str; 8]>::new();
+    let mut single_tokens = SmallVec::<&str, 24>::new();
+    let mut compound_tokens = SmallVec::<&str, 8>::new();
     for &pattern in patterns {
         if pattern.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
             single_tokens.push(pattern);
@@ -1159,7 +1159,7 @@ fn deduplicate(
 
     // A figure is another strong local boundary. Do not compare images across
     // figures or deduplicate repeated images across article paragraphs.
-    let figures: SmallVec<[NodeId; 8]> = nodes
+    let figures: SmallVec<NodeId, 8> = nodes
         .iter()
         .filter_map(|&image| {
             dom.ancestors(image)
@@ -1167,7 +1167,7 @@ fn deduplicate(
         })
         .collect();
     for figure in figures {
-        let images: SmallVec<[NodeId; 4]> = dom
+        let images: SmallVec<NodeId, 4> = dom
             .descendants(figure)
             .filter(|&node| {
                 dom.tag(node) == Some(Tag::Img)
@@ -1635,7 +1635,7 @@ fn has_nearby_explanatory_text_with_context(
     // image. Collect at most five children, so a wide parent stays cheap.
     let mut media_child = image;
     for ancestor in dom.ancestors(image).take(4) {
-        let children: SmallVec<[NodeId; 6]> = dom.element_children(ancestor).take(5).collect();
+        let children: SmallVec<NodeId, 6> = dom.element_children(ancestor).take(5).collect();
         if children.len() > 4 {
             media_child = ancestor;
             continue;
@@ -1833,7 +1833,7 @@ fn same_image_url(first: NodeId, second: NodeId, selected_sources: &[Option<Box<
     }
 }
 
-fn image_urls(dom: &Dom, image: NodeId) -> SmallVec<[&str; 8]> {
+fn image_urls(dom: &Dom, image: NodeId) -> SmallVec<&str, 8> {
     let mut urls = SmallVec::new();
     for attribute in [
         AttrName::Src,
@@ -2095,7 +2095,7 @@ mod tests {
         let (dom, root) = normalized(
             r#"<main><figure><img src="charts/uncertainty-Mobilev1.svg" alt="Fractal uncertainty"></figure><figure><img src="charts/uncertainty-Desktopv1.svg" alt="Fractal uncertainty"></figure></main>"#,
         );
-        let images: SmallVec<[NodeId; 2]> = dom
+        let images: SmallVec<NodeId, 2> = dom
             .descendants(root)
             .filter(|&node| dom.tag(node) == Some(Tag::Img))
             .collect();
@@ -2111,7 +2111,7 @@ mod tests {
         let (dom, root) = normalized(
             r#"<main><figure><img src="charts/uncertainty-Mobilev1.svg" alt="Fractal uncertainty"><video src="walkthrough.mp4"></video><p>The video explains the complete topology.</p></figure><figure><img src="charts/uncertainty-Desktopv1.svg" alt="Fractal uncertainty"></figure></main>"#,
         );
-        let images: SmallVec<[NodeId; 2]> = dom
+        let images: SmallVec<NodeId, 2> = dom
             .descendants(root)
             .filter(|&node| dom.tag(node) == Some(Tag::Img))
             .collect();
@@ -2161,7 +2161,7 @@ mod tests {
         let (dom, root) = normalized(
             r#"<p><img src="/_next/image?url=%2Fphoto.jpg&amp;w=32&amp;q=20" alt="Photo"></p><p><img src="/_next/image?url=%2Fphoto.jpg&amp;w=1600&amp;q=85" alt="Photo"></p>"#,
         );
-        let images: SmallVec<[NodeId; 2]> = dom
+        let images: SmallVec<NodeId, 2> = dom
             .descendants(root)
             .filter(|&node| dom.tag(node) == Some(Tag::Img))
             .collect();
@@ -2190,7 +2190,7 @@ mod tests {
         let (dom, root) = normalized(
             r#"<p><img srcset="/_next/image?url=%2Fphoto.jpg&amp;w=32 1x, /_next/image?url=%2Fphoto.jpg&amp;w=64 2x" alt="Photo"></p><p><img srcset="/_next/image?url=%2Fphoto.jpg&amp;w=800 1x, /_next/image?url=%2Fphoto.jpg&amp;w=1600 2x" alt="Photo"></p>"#,
         );
-        let images: SmallVec<[NodeId; 2]> = dom
+        let images: SmallVec<NodeId, 2> = dom
             .descendants(root)
             .filter(|&node| dom.tag(node) == Some(Tag::Img))
             .collect();

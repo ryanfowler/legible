@@ -795,7 +795,7 @@ fn copy_image_attributes(dom: &mut Dom, from: NodeId, to: NodeId) {
 }
 
 fn copy_missing_image_description(dom: &mut Dom, from: NodeId, to: NodeId) {
-    let attrs: SmallVec<[(QualName, String); 3]> = dom
+    let attrs: SmallVec<(QualName, String), 3> = dom
         .attrs(from)
         .iter()
         .filter(|attribute| {
@@ -896,7 +896,7 @@ fn previous_useful_image(
     dom: &Dom,
     id: NodeId,
     fallback: NodeId,
-) -> (Option<(NodeId, NodeId)>, SmallVec<[NodeId; 1]>) {
+) -> (Option<(NodeId, NodeId)>, SmallVec<NodeId, 1>) {
     let Some(immediate) = previous_element(dom, id) else {
         return (None, SmallVec::new());
     };
@@ -940,7 +940,7 @@ pub fn unwrap_noscript_images(dom: &mut Dom) {
         if dom.parent(id).is_none() {
             continue;
         }
-        let image_ids: SmallVec<[NodeId; 2]> = dom
+        let image_ids: SmallVec<NodeId, 2> = dom
             .descendants(id)
             .filter(|&node| dom.tag(node) == Some(Tag::Img))
             .collect();
@@ -1043,7 +1043,7 @@ fn preserve_media_from_hidden_variant(dom: &mut Dom, hidden: NodeId) {
             !has_hidden_utility_class(dom, sibling)
                 && dom.any_descendant_by_tags(sibling, &[Tag::Img])
         });
-    let hidden_images: SmallVec<[NodeId; 4]> = dom
+    let hidden_images: SmallVec<NodeId, 4> = dom
         .descendants(hidden)
         .filter(|&node| dom.tag(node) == Some(Tag::Img))
         .collect();
@@ -1053,7 +1053,7 @@ fn preserve_media_from_hidden_variant(dom: &mut Dom, hidden: NodeId) {
         }
         return;
     };
-    let visible_images: SmallVec<[NodeId; 4]> = dom
+    let visible_images: SmallVec<NodeId, 4> = dom
         .descendants(sibling)
         .filter(|&node| dom.tag(node) == Some(Tag::Img))
         .collect();
@@ -1150,7 +1150,7 @@ pub(crate) fn hard_cleanup_in_workspace(
                 let retained = classes
                     .split_whitespace()
                     .filter(|class| !is_hidden_utility_class(class))
-                    .collect::<SmallVec<[&str; 8]>>()
+                    .collect::<SmallVec<&str, 8>>()
                     .join(" ");
                 if retained.is_empty() {
                     dom.remove_attr(node, AttrName::Class);
@@ -1373,7 +1373,7 @@ pub(crate) fn heuristic_cleanup_in_workspace(
             has_action_urls,
             has_sponsored_links,
         );
-        let mut table_depths = SmallVec::<[u32; 8]>::new();
+        let mut table_depths = SmallVec::<u32, 8>::new();
         for &(node, depth) in snapshot {
             responsive_view_count = responsive_view_count
                 .saturating_add(u8::from(responsive_visibility(dom, node).is_some()));
@@ -4284,7 +4284,7 @@ fn remove_explicit_peripheral_sections(
     // ancestor has absorbed yet. Entries deeper than the node are its
     // children. This gives `related_heading_signal_in` for every visited node
     // in one linear pass.
-    let mut subtree_signals = SmallVec::<[(u32, RelatedHeadingSignal); 16]>::new();
+    let mut subtree_signals = SmallVec::<(u32, RelatedHeadingSignal), 16>::new();
     let terminal_related = snapshot
         .iter()
         .enumerate()
@@ -4522,7 +4522,7 @@ fn responsive_table_matches_alternate(dom: &Dom, table_view: NodeId, alternate: 
     else {
         return false;
     };
-    let mut keys = SmallVec::<[String; 6]>::new();
+    let mut keys = SmallVec::<String, 6>::new();
     let mut text = String::new();
     for row in dom
         .table_descendants(table)
@@ -4754,7 +4754,7 @@ fn remove_job_company_profiles(
 }
 
 fn has_repeated_profile_identity(dom: &Dom, node: NodeId) -> bool {
-    let mut identities = SmallVec::<[String; 8]>::new();
+    let mut identities = SmallVec::<String, 8>::new();
     for descendant in dom.descendants(node) {
         if dom.element_children(descendant).next().is_some() {
             continue;
@@ -5341,7 +5341,7 @@ fn is_structural_breadcrumb_candidate(dom: &Dom, node: NodeId, inside_table: boo
 
     // Inspect only a small, shallow prefix. This finds ordinary unlabelled
     // trails without turning candidate discovery into nested subtree scans.
-    let mut stack = SmallVec::<[(NodeId, u8); 24]>::new();
+    let mut stack = SmallVec::<(NodeId, u8), 24>::new();
     stack.extend(dom.children(node).map(|child| (child, 0)));
     let mut visited = 0usize;
     let mut links = 0usize;
@@ -5781,7 +5781,7 @@ fn has_next_steps_card_siblings(dom: &Dom, node: NodeId) -> bool {
             let Some(parent) = dom.parent(heading) else {
                 return false;
             };
-            let siblings: SmallVec<[NodeId; 16]> = dom.element_children(parent).collect();
+            let siblings: SmallVec<NodeId, 16> = dom.element_children(parent).collect();
             let Some(start) = siblings.iter().position(|&sibling| sibling == heading) else {
                 return false;
             };
@@ -6043,7 +6043,7 @@ fn hoist_protected_children(
     store: &mut crate::dom::NodeStateStore,
     evidence: &crate::document::SourceEvidence,
 ) {
-    let protected: SmallVec<[NodeId; 4]> = dom
+    let protected: SmallVec<NodeId, 4> = dom
         .descendants(wrapper)
         .filter(|&node| {
             is_protected_content(dom, node, evidence)
@@ -6406,7 +6406,7 @@ impl ContentEdges {
         // `root` reaches it only by a parent step. A walk that reaches it by
         // a sibling step started outside `root`, where the original walk
         // continues above `root`. Such a walk stores nothing.
-        let mut chain = SmallVec::<[(NodeId, u8); 16]>::new();
+        let mut chain = SmallVec::<(NodeId, u8), 16>::new();
         let mut current = node;
         let mut chars = loop {
             let known = memo[current.index()];
@@ -6526,7 +6526,7 @@ fn near_content_start(
 
 enum NodeName<'a> {
     Borrowed(&'a str),
-    Owned(SmallVec<[u8; 64]>),
+    Owned(SmallVec<u8, 64>),
 }
 
 impl NodeName<'_> {
@@ -6583,12 +6583,12 @@ fn node_name<'a>(dom: &'a Dom, node: NodeId) -> NodeName<'a> {
 
     // Names are usually short. Keep the joined, lower-case value inline so
     // repeated cleanup classifiers do not allocate one String per node.
-    let mut value = SmallVec::<[u8; 64]>::new();
+    let mut value = SmallVec::<u8, 64>::new();
     for (index, part) in [tag_name, class, id].into_iter().flatten().enumerate() {
         if index > 0 {
             value.push(b' ');
         }
-        value.extend_from_slice(part.as_bytes());
+        value.extend_from_slice_copy(part.as_bytes());
     }
     value.make_ascii_lowercase();
     NodeName::Owned(value)
