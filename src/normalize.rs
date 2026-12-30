@@ -14,7 +14,7 @@ use smallvec::SmallVec;
 
 #[derive(Default)]
 struct MutationBatch {
-    detach: SmallVec<[NodeId; 4]>,
+    detach: SmallVec<NodeId, 4>,
 }
 
 impl MutationBatch {
@@ -23,7 +23,7 @@ impl MutationBatch {
     }
 
     fn apply(self, dom: &mut Dom) -> bool {
-        let mut roots = SmallVec::<[NodeId; 4]>::new();
+        let mut roots = SmallVec::<NodeId, 4>::new();
         for node in self.detach {
             if dom.parent(node).is_none()
                 || roots
@@ -60,7 +60,7 @@ pub(crate) fn materialize_scoring_structure(dom: &mut Dom) {
     let snapshot = dom.element_descendants_snapshot_with_depth(root);
     let candidates =
         crate::candidate::CandidateSet::discover_semantic_from_snapshot(dom, &snapshot, None);
-    let divs: smallvec::SmallVec<[NodeId; 128]> = snapshot
+    let divs: smallvec::SmallVec<NodeId, 128> = snapshot
         .iter()
         .map(|&(node, _)| node)
         .filter(|&node| dom.tag(node) == Some(Tag::Div))

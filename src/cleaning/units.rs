@@ -739,7 +739,7 @@ fn block_ancestor(dom: &Dom, node: NodeId, unit: NodeId) -> NodeId {
 /// sentence boundary. A period after an initial or a common abbreviation is
 /// not a sentence boundary.
 fn is_credit_line(line: &str) -> bool {
-    let words: SmallVec<[&str; 8]> = line.split_whitespace().take(9).collect();
+    let words: SmallVec<&str, 8> = line.split_whitespace().take(9).collect();
     if words.is_empty() || words.len() > 8 || line.contains(['!', '?']) {
         return false;
     }
@@ -958,7 +958,7 @@ const PRICE_SYMBOL_WINDOW: usize = 4;
 /// as "CHF". So "$29.99", "29,– €", "29.99 CHF", "29.99EUR", and
 /// "CHF 29.99" are all prices.
 fn is_price_text(text: &str) -> bool {
-    let characters: SmallVec<[char; 128]> = text.chars().collect();
+    let characters: SmallVec<char, 128> = text.chars().collect();
     let mut index = 0;
     while index < characters.len() {
         if !characters[index].is_numeric() {

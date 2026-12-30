@@ -241,7 +241,7 @@ impl Dom {
         while let Some(child) = self.first_child(node) {
             self.detach(child)
         }
-        let roots: SmallVec<[NodeId; 4]> = source.children(source.root()).collect();
+        let roots: SmallVec<NodeId, 4> = source.children(source.root()).collect();
         for id in roots {
             let imported = self.import_subtree(&source, id)?;
             self.append_child(node, imported)
@@ -266,7 +266,7 @@ impl Dom {
         source_root: NodeId,
     ) -> Result<NodeId, DomError> {
         let root = self.create(copied_node_data(source, source_root))?;
-        let mut work = SmallVec::<[(NodeId, NodeId); 16]>::new();
+        let mut work = SmallVec::<(NodeId, NodeId), 16>::new();
         work.push((source_root, root));
         while let Some((source_id, dest_id)) = work.pop() {
             if let NodeData::Element(element) = &source.node(source_id).data

@@ -318,14 +318,14 @@ impl TableAnalysis {
     }
 }
 
-pub(super) fn table_rows(dom: &Dom, table: NodeId) -> SmallVec<[NodeId; 32]> {
+pub(super) fn table_rows(dom: &Dom, table: NodeId) -> SmallVec<NodeId, 32> {
     dom.table_descendants(table)
         .into_iter()
         .filter(|&node| dom.tag(node) == Some(Tag::Tr))
         .collect()
 }
 
-pub(super) fn row_cells(dom: &Dom, row: NodeId) -> SmallVec<[NodeId; 8]> {
+pub(super) fn row_cells(dom: &Dom, row: NodeId) -> SmallVec<NodeId, 8> {
     dom.element_children(row)
         .filter(|&node| matches!(dom.tag(node), Some(Tag::Td | Tag::Th)))
         .collect()

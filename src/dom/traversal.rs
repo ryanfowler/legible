@@ -218,7 +218,7 @@ impl Dom {
         let Some(first_child) = self.first_child(id) else {
             return out;
         };
-        let mut pending = SmallVec::<[(NodeId, u32); 16]>::new();
+        let mut pending = SmallVec::<(NodeId, u32), 16>::new();
         pending.push((first_child, 1));
         while let Some((node, depth)) = pending.pop() {
             if self.is_element(node) {
